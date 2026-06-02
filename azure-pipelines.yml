@@ -11,24 +11,21 @@ steps:
   - checkout: self
 
   - task: UseDotNet@2
-    displayName: 'Install .NET 10 SDK (to build CAP)'
+    displayName: 'Install .NET 10 SDK'
     inputs:
       packageType: sdk
-      version: '10.0.x'
-
-  - task: UseDotNet@2                              # <-- NEW
-    displayName: 'Install .NET 8 runtime (FlubuCore tool targets net8)'
-    inputs:
-      packageType: runtime
-      version: '8.0.x'
+      version: '10.0.x'                 # builds the net8/net9/net10 library slices
 
   - task: NuGetAuthenticate@1
 
   - powershell: |
-      dotnet tool install --global FlubuCore.Tool --version 8.0.0
-      $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
-      flubu Build Pack
-    displayName: 'Build & pack (FlubuCore)'
+      $ErrorActionPreference = 'Stop'
+      Get-ChildItem -Path src -Recurse -Filter *.csproj | ForEach-Object {
+        Write-Host "Packing $($_.Name)"
+        dotnet pack $_.FullName -c Release -o "$(Build.SourcesDirectory)/artifacts"
+        if ($LASTEXITCODE -ne 0) { throw "pack failed for $($_.Name)" }
+      }
+    displayName: 'Build & pack (clean versions)'
 
   - task: NuGetCommand@2
     displayName: 'Push to Azure Artifacts'
