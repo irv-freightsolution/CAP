@@ -1,0 +1,29 @@
+trigger:
+  - master
+
+pool:
+  vmImage: 'windows-latest'
+
+variables:
+  feed: 'FreightSolution/precompiled-libs'        # '<project>/<feed>' — adjust to your feed
+
+steps:
+  - checkout: self
+  - task: UseDotNet@2
+    inputs:
+      packageType: sdk
+      version: '10.0.x'                        # CAP's Flubu host targets net10.0
+  - task: NuGetAuthenticate@1
+  - powershell: |
+      dotnet tool install --global FlubuCore.Tool --version 8.0.0
+      $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+      flubu Build Pack                         # Build then Pack; skips integration tests
+    displayName: 'Build & pack (FlubuCore)'
+  - task: NuGetCommand@2
+    displayName: 'Push to Azure Artifacts'
+    inputs:
+      command: push
+      packagesToPush: '$(Build.SourcesDirectory)/artifacts/*.nupkg'
+      nuGetFeedType: internal
+      publishVstsFeed: '$(feed)'
+      allowPackageConflicts: true              # = --skip-duplicate
