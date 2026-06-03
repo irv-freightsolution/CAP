@@ -1,0 +1,37 @@
+trigger: none
+pr: none
+
+pool:
+  vmImage: 'windows-latest'
+
+variables:
+  feed: 'FreightSolution/precompiled-libs'
+
+steps:
+  - checkout: self
+
+  - task: UseDotNet@2
+    displayName: 'Install .NET 10 SDK'
+    inputs:
+      packageType: sdk
+      version: '10.0.x'                 # builds the net8/net9/net10 library slices
+
+  - task: NuGetAuthenticate@1
+
+  - powershell: |
+      $ErrorActionPreference = 'Stop'
+      Get-ChildItem -Path src -Recurse -Filter *.csproj | ForEach-Object {
+        Write-Host "Packing $($_.Name)"
+        dotnet pack $_.FullName -c Release -o "$(Build.SourcesDirectory)/artifacts"
+        if ($LASTEXITCODE -ne 0) { throw "pack failed for $($_.Name)" }
+      }
+    displayName: 'Build & pack (clean versions)'
+
+  - task: NuGetCommand@2
+    displayName: 'Push to Azure Artifacts'
+    inputs:
+      command: push
+      packagesToPush: '$(Build.SourcesDirectory)/artifacts/DotNetCore.CAP*.nupkg'
+      nuGetFeedType: internal
+      publishVstsFeed: '$(feed)'
+      allowPackageConflicts: true

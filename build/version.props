@@ -1,6 +1,6 @@
 <Project>
 	<PropertyGroup>
-		<VersionMajor>10</VersionMajor>
+		<VersionMajor>110</VersionMajor>
 		<VersionMinor>0</VersionMinor>
 		<VersionPatch>1</VersionPatch>
 		<VersionQuality></VersionQuality>
