@@ -31,7 +31,7 @@ steps:
     displayName: 'Push to Azure Artifacts'
     inputs:
       command: push
-      packagesToPush: '$(Build.SourcesDirectory)/artifacts/DotNetCore.CAP*.nupkg'
+      packagesToPush: '$(Build.SourcesDirectory)/artifacts/*.nupkg'
       nuGetFeedType: internal
       publishVstsFeed: '$(feed)'
       allowPackageConflicts: true
